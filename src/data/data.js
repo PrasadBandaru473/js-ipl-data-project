@@ -13,7 +13,6 @@ async function getDataInArray(path) {
   return dataArray;
 }
 
-
 module.exports = getDataInArray;
 
 // 0 match_id
