@@ -1,35 +1,20 @@
-const { get } = require("http");
-
 const { readFile } = require("fs").promises;
 
-async function getDeliveriesData(path) {
-  let deliveries = await readFile(path, "utf8");
-  let lineSepratedDeliveryArray = deliveries.split(/\r?\n|\r|\n/g);
-  let deliveriesArray = [];
-  for (let i = 0; i < lineSepratedDeliveryArray.length; i++) {
-    let curr = lineSepratedDeliveryArray[i].split(",");
-      if(curr.length != 0) {
-        deliveriesArray.push(curr);
-    }
-  }
-
-  return deliveriesArray;
+async function getDataInArray(path) {
+  let data = await readFile(path, "utf8");
+  let lineSepratedData = data.split(/\r?\n|\r|\n/g);
+  let dataArray = lineSepratedData
+    .map((stringInDataArray) => stringInDataArray.split(","))
+    .filter(
+      (stringInDataArray) =>
+        !isNaN(Number(stringInDataArray[0])) &&
+        stringInDataArray[0] != undefined
+    );
+  return dataArray;
 }
 
-async function getMatchesData(path) {
-  let matches = await readFile(path, "utf8");
-  let lineSepratedMatchesArray = matches.split(/\r?\n|\r|\n/g);
-  let matchesArray = [];
-  for (let i = 0; i < lineSepratedMatchesArray.length; i++) {
-    let curr = lineSepratedMatchesArray[i].split(",");
-    if (curr.length != 0) {
-      matchesArray.push(curr);
-    }
-  }
-  return matchesArray;
-}
 
-module.exports = { getDeliveriesData, getMatchesData };
+module.exports = getDataInArray;
 
 // 0 match_id
 // 1 inning
