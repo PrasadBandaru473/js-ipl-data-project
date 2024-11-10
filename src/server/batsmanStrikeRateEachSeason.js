@@ -39,5 +39,4 @@ async function batsmanStrikeRateEachSeason(bastman) {
 }
 
 // calling the function by providing bastman name
-
 batsmanStrikeRateEachSeason("V Kohli");
