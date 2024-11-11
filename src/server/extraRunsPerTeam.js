@@ -1,25 +1,27 @@
 //     Extra runs conceded per team in the year 2016
-const getDataInArray = require("../data/data");
+const getDataAsJSON = require("../data/data");
 const { writeFile } = require("fs").promises;
 async function extraRunsPerTeam() {
-  try{
-  let deliveriesData = await getDataInArray("../data/deliveries.csv");
-  let result = {};
-
-  deliveriesData.forEach((delivery) => {
-    let extraRuns = delivery[16];
-    let bowlingTeam = delivery[3];
-    if (bowlingTeam !== undefined && bowlingTeam.length !== 0) {
-      result[bowlingTeam] = result[bowlingTeam] ?? 0;
-      result[bowlingTeam] += Number(extraRuns);
-    }
-  });
-  await writeFile(
-    "../public/output/extraRunsPerTeam.json",
-    JSON.stringify(result)
-  );}catch(error) {
-  console.log(error);
+  try {
+    let deliveriesData = await getDataAsJSON("../data/deliveries.csv");
+    let result = getResult(deliveriesData);
+    const resultPath = "../public/output/extraRunsPerTeam.json";
+    const resultAsJSON = JSON.stringify(result);
+    await writeFile(resultPath, resultAsJSON);
+  } catch (error) {
+    console.error(error);
+  }
 }
+
+function getResult(deliveriesData) {
+  let result = {};
+  deliveriesData.forEach((delivery) => {
+    let extraRuns = delivery.extra_runs;
+    let bowlingTeam = delivery.bowling_team;
+    result[bowlingTeam] = result[bowlingTeam] ?? 0;
+    result[bowlingTeam] += Number(extraRuns);
+  });
+  return result;
 }
 
 extraRunsPerTeam();

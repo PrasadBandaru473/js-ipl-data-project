@@ -1,37 +1,44 @@
 //     Find a player who has won the highest number of Player of the Match awards for each season
-const getDataInArray = require("../data/data");
+const getDataAsJSON = require("../data/data");
 const { writeFile } = require("fs").promises;
 
 async function highestPOTM() {
   try {
-    let matchesData = await getDataInArray("../data/matches.csv");
-
-    let result = {};
-    let seasonPOTM = {};
-    matchesData.forEach((match) => {
-      let season = match[1];
-      let player = match[13];
-      if (player != undefined) {
-        seasonPOTM[season] = seasonPOTM[season] ?? {};
-        seasonPOTM[season][player] = seasonPOTM[season][player] ?? 0;
-        seasonPOTM[season][player] += 1;
-      }
-    });
-    let sortedSeasonPOTM = [];
-    Object.entries(seasonPOTM).forEach((season) => {
-      sortedSeasonPOTM.push([season[0],
-        Object.entries(season[1]).sort((a, b) => b[1] - a[1])]);
-    });
-    sortedSeasonPOTM.forEach(season => {
-        result[season[0]] = season[1][0];
-    })
-    await writeFile(
-      "../public/output/highestPOTM.json",
-      JSON.stringify(result)
-    );
+    let matchesData = await getDataAsJSON("../data/matches.csv");
+    let seasonPOTM = getSeasonPOTM(matchesData);
+    let sortedSeasonPOTM = getSortedSeasonPOTM(seasonPOTM);
+    let result = topPlayerOfSeason(sortedSeasonPOTM);
+    const resultPath = "../public/output/highestPOTM.json";
+    const resultAsJSON = JSON.stringify(result);
+    await writeFile(resultPath, resultAsJSON);
   } catch (error) {
     console.log(error);
   }
 }
 
+function getSeasonPOTM(matchesData) {
+  let result = {};
+  matchesData.forEach((match) => {
+    let season = match.season;
+    let player = match.player_of_match;
+    result[season] = result[season] ?? {};
+    result[season][player] = result[season][player] ?? 0;
+    result[season][player] += 1;
+  });
+  return result;
+}
+
+function getSortedSeasonPOTM(seasonPOTM) {
+  return Object.entries(seasonPOTM).map((season) => {
+    return [season[0], Object.entries(season[1]).sort((a, b) => b[1] - a[1])];
+  });
+}
+
+function topPlayerOfSeason(sortedSeasonPOTM) {
+  let result = {};
+  sortedSeasonPOTM.forEach((season) => {
+    result[season[0]] = season[1][0];
+  });
+  return result;
+}
 highestPOTM();

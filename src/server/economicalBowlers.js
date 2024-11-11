@@ -1,50 +1,64 @@
 //     Top 10 economical bowlers in the year 2015
-const getDataInArray = require("../data/data");
+const getDataAsJSON = require("../data/data");
 const { writeFile } = require("fs").promises;
 async function economicalBowlers() {
   try {
-    let deliveriesData = await getDataInArray("../data/deliveries.csv");
-    let matchesData = await getDataInArray("../data/matches.csv");
-    let matchesIn2015 = matchesData.filter((match) => match[1] === "2015");
-    let firstId = Number(matchesIn2015[0][0]);
-    let lastId = Number(matchesIn2015[matchesIn2015.length - 1][0]);
-    let deliveriesIn2015 = deliveriesData.filter(
-      (delivery) =>
-        Number(delivery[0]) >= firstId && Number(delivery[0]) <= lastId
-    );
-
-    let bowlersRunsForAllBalls = {};
-
-    deliveriesIn2015.forEach((delivery) => {
-      let currBowler = delivery[8];
-      let currBallRuns = delivery[17];
-      if (currBowler !== undefined) {
-        bowlersRunsForAllBalls[currBowler] = bowlersRunsForAllBalls[
-          currBowler
-        ] ?? [0, 0];
-        bowlersRunsForAllBalls[currBowler][0] += Number(currBallRuns);
-        bowlersRunsForAllBalls[currBowler][1] += 1;
-      }
-    });
-
-    let bowlersEconomy = [];
-    for (let bowler in bowlersRunsForAllBalls) {
-      let oversBowled = bowlersRunsForAllBalls[bowler][1] / 6;
-      let runsGiven = bowlersRunsForAllBalls[bowler][0];
-      bowlersEconomy.push([
-        bowler,
-        Math.round((runsGiven / oversBowled) * 100) / 100,
-      ]);
-    }
-
-    let topBowlers = bowlersEconomy.sort((a, b) => a[1] - b[1]).slice(0, 10);
-    await writeFile(
-      "../public/output/economicalBowlers.json",
-      JSON.stringify(Object.fromEntries(topBowlers))
-    );
+    const deliveriesData = await getDataAsJSON("../data/deliveries.csv");
+    const matchesData = await getDataAsJSON("../data/matches.csv");
+    const matchesIn2015 = getMatchesIn2015(matchesData, "2015");
+    const matcheIds = getmatchesId(matchesIn2015);
+    const deliveriesIn2015 = getDeliveriesIn2015(deliveriesData, matcheIds);
+    const concededRuns = getConcededRuns(deliveriesIn2015);
+    const bowlersEconomy = getbowlersEconomy(concededRuns);
+    const topBowlers = getTop10Bowlers(bowlersEconomy);
+    const resultPath = "../public/output/economicalBowlers.json";
+    const resultAsJSON = JSON.stringify(Object.fromEntries(topBowlers));
+    await writeFile(resultPath, resultAsJSON);
   } catch (error) {
-    console.log(error);
+    console.error(error);
   }
+}
+
+function getMatchesIn2015(matchesData, season) {
+  return matchesData.filter((match) => match.season === season);
+}
+
+function getmatchesId(matchesIn2015) {
+  let result = {};
+  matchesIn2015.forEach((match) => {
+    result[match.id] = true;
+  });
+  return result;
+}
+
+function getDeliveriesIn2015(deliveriesData, matchIds) {
+  return deliveriesData.filter((delivery) => matchIds[delivery.match_id]);
+}
+
+function getConcededRuns(deliveriesIn2015) {
+  let result = {};
+  deliveriesIn2015.forEach((delivery) => {
+    let currBowler = delivery.bowler;
+    let currBallRuns = delivery.total_runs;
+    result[currBowler] = result[currBowler] ?? { runs: 0, balls: 0 };
+    result[currBowler].runs += Number(currBallRuns);
+    result[currBowler].balls += 1;
+  });
+  return result;
+}
+
+function getbowlersEconomy(concededRuns) {
+  let result = [];
+  for (let bowler in concededRuns) {
+    let runsGiven = concededRuns[bowler].runs;
+    let oversBowled = concededRuns[bowler].balls / 6;
+    result.push([bowler, Math.round((runsGiven / oversBowled) * 100) / 100]);
+  }
+  return result;
+}
+
+function getTop10Bowlers(bowlersEconomy) {
+  return bowlersEconomy.sort((a, b) => a[1] - b[1]).slice(0, 10);
 }
 
 economicalBowlers();
