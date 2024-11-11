@@ -1,56 +1,33 @@
 const { readFile } = require("fs").promises;
-
-async function getDataInArray(path) {
-  let data = await readFile(path, "utf8");
-  let lineSepratedData = data.split(/\r?\n|\r|\n/g);
-  let dataArray = lineSepratedData
-    .map((stringInDataArray) => stringInDataArray.split(","))
-    .filter(
-      (stringInDataArray) =>
-        !isNaN(Number(stringInDataArray[0])) &&
-        stringInDataArray[0] != undefined
-    );
-  return dataArray;
+async function getDataAsJSON(path) {
+  const data = await readFile(path, "utf8");
+  const lineSepratedData = getLineSeparatedData(data);
+  const dataAsArray = getDataAsArray(lineSepratedData);
+  return getResult(dataAsArray);
 }
 
-module.exports = getDataInArray;
+function getDataAsArray(lineSepratedData) {
+  return lineSepratedData
+    .map((line) => line.split(","))
+    .filter((line) => line !== undefined);
+}
 
-// 0 match_id
-// 1 inning
-// 2 batting_team
-// 3 bowling_team
-// 4 over
-// 5 ball
-// 6 batsman
-// 7 non_striker
-// 8 bowler
-// 9 is_super_over
-// 10 wide_runs
-// 11 bye_runs
-// 12 legbye_runs
-// 13 noball_runs
-// 14 penalty_runs
-// 15 batsman_runs
-// 16 extra_runs
-// 17 total_runs
-// 18 player_dismissed
-// 19 dismissal_kind
-// 20 fielder
+function getLineSeparatedData(data) {
+  const lineSeparaterRegex = /\r?\n|\r|\n/g;
+  return data.split(lineSeparaterRegex).filter((line) => line !== "");
+}
 
-// 0 id
-// 1 season
-// 2 city
-// 3 date
-// 4 team1
-// 5 team2
-// 6 toss_winner
-// 7 toss_decision
-// 8 result
-// 9 dl_applied
-// 10 winner
-// 11 win_by_runs
-// 12 win_by_wickets
-// 13 player_of_match
-// 14 venue
-// 15 umpire1
-// 16 umpire2
+function getResult(dataAsArray) {
+  const keys = dataAsArray.shift();
+  return dataAsArray.map((line) => {
+    return getObject(line,keys);
+  });
+}
+
+function getObject(line,keys) {
+  let resultObject = {};
+  line.map((value, index) => resultObject[keys[index]] = value);
+  return resultObject;
+}
+
+module.exports = getDataAsJSON;
