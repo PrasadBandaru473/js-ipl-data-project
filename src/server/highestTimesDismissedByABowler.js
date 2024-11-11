@@ -9,9 +9,12 @@ async function highestTimesDismissedByABowler() {
     );
     let allDismissals = {};
     wicketBalls.forEach((wicket) => {
-      let key = wicket[8] + "," + wicket[18];
-      allDismissals[key] = allDismissals[key] ?? 0;
-      allDismissals[key] += 1;
+      let dismissal_kind = "run out";
+      if(wicket[19] !== dismissal_kind) {
+        let key = wicket[8] + "," + wicket[18];
+        allDismissals[key] = allDismissals[key] ?? 0;
+        allDismissals[key] += 1;
+      }
     });
     let resultArray = Object.entries(allDismissals)
       .sort((a, b) => b[1] - a[1])
